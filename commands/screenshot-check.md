@@ -33,9 +33,8 @@ phones, common phones, the awkward tablet middle, and a desktop control width.
 
 ## Browser tooling
 
-Prefer a connected Playwright MCP browser. If none is available, fall back to a
-throwaway `npx playwright` script. If neither works, report that a browser tool is
-required (Playwright MCP, or Node with `npx playwright`) and stop.
+Prefer a connected Playwright MCP browser. If none is available, use the checked-in
+runner in Path B. If neither works, report that a browser tool is required and stop.
 
 ### Path A: Playwright MCP (preferred)
 
@@ -70,13 +69,23 @@ tolerance for sub-pixel rounding) means the page scrolls sideways; `offender` na
 the element poking past the right edge, which is the §8 overflow hunt from
 `${CLAUDE_PLUGIN_ROOT}/skills/doesntbreak/references/patterns.md` done automatically.
 
-### Path B: npx Playwright fallback
+### Path B: system Chrome runner
 
-Write a small script to the scratchpad directory and run it with Node. Confirm
-Playwright is usable first (`npx playwright --version`); if the browser binary is
-missing, run `npx playwright install chromium` once. The script loads the target at
-each width, runs the same in-page measurement as Path A, saves `shot-<width>.png`,
-and prints one JSON line per width. Use `waitUntil: 'networkidle'` on navigation.
+Run the repository's single evaluator rather than duplicating its measurement logic:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/responsive-check.mjs" \
+  --target "$TARGET" \
+  --output-dir "$OUTPUT_DIR"
+```
+
+It uses `playwright-core` with an installed system Chrome/Chromium; it never downloads
+a bundled browser. Run `npm install` in the plugin directory once if dependencies
+are not installed. Override discovery with `--executable-path /path/to/chrome` or
+`DOESNTBREAK_CHROME_PATH`. It emits one JSON object per viewport on stdout and a
+concise summary on stderr. Exit `0` means the observed outcome matched `--expect`
+(or no overflow without `--expect`), `1` means the page outcome did not match, and
+`2` means configuration or browser execution failed.
 
 ## Output format
 
@@ -110,6 +119,8 @@ fixture pair, note that `examples/broken.html` is expected to FAIL and
 
 - Measure, do not fix. This command reports browser-observed facts and saves images.
   It must not edit the target or any source file.
+- The automated runner measures page-level horizontal overflow only. Screenshots
+  still need human review for overlap, clipping, visual quality, and touch targets.
 - Every FAIL must carry a real measured offender from the page, not a guess.
 - If the target needs a server you cannot reach, say so rather than reporting a
   misleading PASS.

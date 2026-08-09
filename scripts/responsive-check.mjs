@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+
+import { accessSync, constants, mkdtempSync, statSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const DEFAULT_WIDTHS = [320, 375, 768, 1440];
+const CHROME_PATHS = [
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+];
+
+export function parseArgs(argv) {
+  const values = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+    if (!['--target', '--widths', '--output-dir', '--expect', '--executable-path'].includes(argument)) {
+      throw new Error(`Unknown argument: ${argument}`);
+    }
+    const value = argv[index + 1];
+    if (!value || value.startsWith('--')) throw new Error(`${argument} requires a value`);
+    values[argument.slice(2)] = value;
+    index += 1;
+  }
+
+  if (!values.target) throw new Error('--target is required');
+  const isUrl = /^https?:\/\//i.test(values.target);
+  if (isUrl) {
+    try {
+      new URL(values.target);
+    } catch {
+      throw new Error('--target must be a valid http(s) URL');
+    }
+  }
+  if (!isUrl && !/\.html?$/i.test(values.target)) {
+    throw new Error('--target must be a local HTML file or http(s) URL');
+  }
+
+  const widths = values.widths
+    ? values.widths.split(',').map((value) => Number(value))
+    : DEFAULT_WIDTHS;
+  if (widths.length === 0 || widths.some((width) => !Number.isInteger(width) || width <= 0)) {
+    throw new Error('--widths must be a comma-separated list of positive integers');
+  }
+  if (values.expect && !['pass', 'fail'].includes(values.expect)) {
+    throw new Error('--expect must be pass or fail');
+  }
+
+  const target = isUrl ? values.target : resolve(values.target);
+  if (!isUrl) {
+    try {
+      if (!statSync(target).isFile()) throw new Error();
+    } catch {
+      throw new Error(`Target file does not exist or is not a file: ${target}`);
+    }
+  }
+
+  return {
+    target,
+    widths,
+    outputDir: values['output-dir'] ? resolve(values['output-dir']) : mkdtempSync(resolve(tmpdir(), 'doesntbreak-')),
+    expect: values.expect ?? null,
+    executablePath: values['executable-path'] ?? process.env.DOESNTBREAK_CHROME_PATH ?? null,
+  };
+}
+
+export function measureOverflow(viewportWidth, documentWidth, elements) {
+  const candidates = elements.map((element) => ({
+    ...element,
+    amount: Math.max(0, element.right - viewportWidth, -element.left),
+  }));
+  const offender = candidates.sort((left, right) => right.amount - left.amount)[0];
+  const elementOverflow = offender?.amount ?? 0;
+  const overflow = Math.max(0, documentWidth - viewportWidth, elementOverflow);
+  return { overflow, offender: overflow > 1 && offender?.amount > 1 ? offender : null };
+}
+
+function findChrome(explicitPath) {
+  const candidates = explicitPath ? [resolve(explicitPath)] : CHROME_PATHS;
+  for (const candidate of candidates) {
+    try {
+      accessSync(candidate, constants.X_OK);
+      return candidate;
+    } catch {}
+  }
+  throw new Error(
+    'System Chrome was not found. Install Chrome/Chromium, pass --executable-path, or set DOESNTBREAK_CHROME_PATH.',
+  );
+}
+
+async function loadChromium() {
+  try {
+    return (await import('playwright-core')).chromium;
+  } catch (error) {
+    if (error?.code === 'ERR_MODULE_NOT_FOUND') {
+      throw new Error('playwright-core is not installed. Run npm install in the doesntbreak plugin directory.');
+    }
+    throw error;
+  }
+}
+
+export function outcomeExitCode(hasOverflow, expectation) {
+  if (expectation === 'fail') return hasOverflow ? 0 : 1;
+  return hasOverflow ? 1 : 0;
+}
+
+export async function run(options, { quiet = false } = {}) {
+  await mkdir(options.outputDir, { recursive: true });
+  const chromium = await loadChromium();
+  const browser = await chromium.launch({
+    executablePath: findChrome(options.executablePath),
+    headless: true,
+  });
+  const results = [];
+
+  try {
+    for (const width of options.widths) {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      const pageErrors = [];
+      const consoleErrors = [];
+      page.on('pageerror', (error) => pageErrors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error') consoleErrors.push(message.text());
+      });
+
+      const location = /^https?:\/\//i.test(options.target)
+        ? options.target
+        : pathToFileURL(options.target).href;
+      await page.goto(location, { waitUntil: 'domcontentloaded', timeout: 15_000 });
+      await page.evaluate(async () => {
+        await Promise.race([
+          document.fonts?.ready ?? Promise.resolve(),
+          new Promise((resolveReady) => setTimeout(resolveReady, 1_000)),
+        ]);
+        await new Promise((resolveReady) => setTimeout(resolveReady, 100));
+      });
+
+      const measured = await page.evaluate(() => {
+        function isHorizontallyContained(element) {
+          for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+            const overflowX = getComputedStyle(parent).overflowX;
+            if (['auto', 'scroll', 'hidden', 'clip'].includes(overflowX)) return true;
+          }
+          return false;
+        }
+        function selectorFor(element) {
+          if (element.id) return `${element.tagName.toLowerCase()}#${CSS.escape(element.id)}`;
+          const classes = [...element.classList].slice(0, 3).map((name) => `.${CSS.escape(name)}`).join('');
+          return `${element.tagName.toLowerCase()}${classes}`;
+        }
+        const elements = [...document.querySelectorAll('*')]
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            return rect.width > 0
+              && !isHorizontallyContained(element)
+              && (rect.right > window.innerWidth + 1 || rect.left < -1);
+          })
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            return {
+              selector: selectorFor(element),
+              tag: element.tagName.toLowerCase(),
+              left: Math.round(rect.left * 100) / 100,
+              right: Math.round(rect.right * 100) / 100,
+              width: Math.round(rect.width * 100) / 100,
+            };
+          });
+        return {
+          viewportWidth: window.innerWidth,
+          documentWidth: Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0),
+          elements,
+        };
+      });
+      const overflow = measureOverflow(measured.viewportWidth, measured.documentWidth, measured.elements);
+      const screenshot = resolve(options.outputDir, `shot-${width}.png`);
+      await page.screenshot({ path: screenshot, fullPage: true });
+      await page.close();
+
+      const result = {
+        width,
+        status: overflow.overflow > 1 ? 'FAIL' : 'PASS',
+        viewportWidth: measured.viewportWidth,
+        documentWidth: measured.documentWidth,
+        overflow: Math.round(overflow.overflow * 100) / 100,
+        offender: overflow.offender,
+        screenshot,
+        pageErrors,
+        consoleErrors,
+      };
+      results.push(result);
+      if (!quiet) process.stdout.write(`${JSON.stringify(result)}\n`);
+    }
+  } finally {
+    await browser.close();
+  }
+
+  const exitCode = outcomeExitCode(results.some((result) => result.overflow > 1), options.expect);
+  if (!quiet) {
+    const failing = results.filter((result) => result.status === 'FAIL').map((result) => result.width);
+    process.stderr.write(
+      failing.length === 0
+        ? `PASS: no page-level horizontal overflow at ${options.widths.join(', ')}px. Screenshots: ${options.outputDir}\n`
+        : `FAIL: page-level horizontal overflow at ${failing.join(', ')}px. Screenshots: ${options.outputDir}\n`,
+    );
+  }
+  return { exitCode, results, outputDir: options.outputDir };
+}
+
+const invokedPath = process.argv[1] ? resolve(process.argv[1]) : '';
+if (invokedPath === fileURLToPath(import.meta.url)) {
+  try {
+    const result = await run(parseArgs(process.argv.slice(2)));
+    process.exitCode = result.exitCode;
+  } catch (error) {
+    process.stderr.write(`ERROR: ${error.message}\n`);
+    process.exitCode = 2;
+  }
+}

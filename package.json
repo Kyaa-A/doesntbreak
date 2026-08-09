@@ -1,0 +1,13 @@
+{
+  "name": "doesntbreak",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:responsive": "node scripts/responsive-check.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.0"
+  }
+}

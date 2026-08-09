@@ -50,7 +50,13 @@ doesntbreak/
 │   └── screenshot-check.md  # /doesntbreak:screenshot-check, measured browser overflow check
 ├── examples/
 │   ├── broken.html       # demo page seeded with all 9 rule violations
-│   └── fixed.html        # same content, each rule corrected
+│   ├── fixed.html        # same content, each rule corrected
+│   └── banner.svg        # deterministic offline fixture media
+├── scripts/
+│   └── responsive-check.mjs  # system-Chrome horizontal overflow runner
+├── test/
+│   └── responsive-check.test.mjs  # unit + real-browser smoke tests
+├── package.json          # runner dependency and test commands
 ├── README.md             # this file
 ├── LICENSE               # MIT
 ├── CODE_OF_CONDUCT.md
@@ -131,7 +137,17 @@ offending element, and saves a screenshot per width:
 ```
 
 `screenshot-check` also takes a live URL (`http://localhost:3000`) for checking a
-running app. It needs a Playwright MCP browser, or Node with `npx playwright`.
+running app. Path B uses Node, `playwright-core`, and an installed system Chrome or
+Chromium. Run it directly with:
+
+```bash
+npm install
+npm run check:responsive -- --target examples/fixed.html --expect pass
+```
+
+Screenshots default to a new OS temporary directory. The runner checks page-level
+horizontal overflow; it does not prove that elements never overlap or that visual
+and touch behavior is correct.
 
 To apply the fixes instead of just reporting them, run `fix`. It edits the source
 for the high-confidence rules, flags the judgment calls (such as flex-wrap versus an

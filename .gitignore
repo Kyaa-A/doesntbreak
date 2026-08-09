@@ -1,4 +1,5 @@
 # Playwright MCP scratch and screenshot-check artifacts
+node_modules/
 .playwright-mcp/
 shot-*.png
 *-320.png

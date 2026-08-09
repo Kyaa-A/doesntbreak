@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="600" viewBox="0 0 2000 600" role="img" aria-labelledby="title desc">
+  <title id="title">Responsive layout grid</title>
+  <desc id="desc">Blue geometric blocks representing a responsive interface.</desc>
+  <rect width="2000" height="600" fill="#dbe7ff"/>
+  <rect x="120" y="100" width="520" height="400" rx="32" fill="#315acb"/>
+  <rect x="700" y="100" width="1180" height="110" rx="24" fill="#6f91ec"/>
+  <rect x="700" y="260" width="550" height="240" rx="24" fill="#9bb3f4"/>
+  <rect x="1300" y="260" width="580" height="240" rx="24" fill="#b8c9f8"/>
+</svg>
