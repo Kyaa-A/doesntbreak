@@ -37,8 +37,15 @@ The skill bakes responsive discipline into Claude's default output so you don't 
 ```
 doesntbreak/
 ├── .claude-plugin/
-│   ├── plugin.json       # plugin manifest (name, version, metadata)
-│   └── marketplace.json  # one-plugin marketplace, so it installs from this repo
+│   ├── plugin.json       # Claude plugin manifest
+│   └── marketplace.json  # Claude marketplace
+├── .codex-plugin/
+│   └── plugin.json       # Codex plugin manifest
+├── .agents/plugins/
+│   └── marketplace.json  # Codex marketplace
+├── hooks/
+│   ├── hooks.json        # Claude startup update check
+│   └── codex-hooks.json  # Codex startup update check
 ├── skills/
 │   └── doesntbreak/
 │       ├── SKILL.md      # the skill instructions Claude loads
@@ -53,8 +60,10 @@ doesntbreak/
 │   ├── fixed.html        # same content, each rule corrected
 │   └── banner.svg        # deterministic offline fixture media
 ├── scripts/
+│   ├── check-update.mjs      # dependency-free managed-plugin update check
 │   └── responsive-check.mjs  # system-Chrome horizontal overflow runner
 ├── test/
+│   ├── check-update.test.mjs
 │   └── responsive-check.test.mjs  # unit + real-browser smoke tests
 ├── package.json          # runner dependency and test commands
 ├── README.md             # this file
@@ -71,7 +80,7 @@ doesntbreak/
 
 Two ways to install, depending on whether you want a managed plugin or a plain skill.
 
-### As a plugin (from this repo's marketplace)
+### As a Claude Code plugin
 
 In Claude Code, add the marketplace and install the plugin:
 
@@ -80,7 +89,18 @@ In Claude Code, add the marketplace and install the plugin:
 /plugin install doesntbreak@doesntbreak
 ```
 
-You get version tracking and one-command updates. Plugin skills are namespaced by the plugin name, so the command is `/doesntbreak:doesntbreak`.
+Plugin skills are namespaced by the plugin name, so the command is `/doesntbreak:doesntbreak`.
+
+### As a Codex plugin
+
+Add the Git-backed marketplace and install the plugin:
+
+```bash
+codex plugin marketplace add Kyaa-A/doesntbreak
+codex plugin add doesntbreak@doesntbreak
+```
+
+Codex plugins include the skill and the startup update check. Start a new Codex session after installation.
 
 ### As a plain skill (for a bare `/doesntbreak`)
 
@@ -93,7 +113,34 @@ cp -r doesntbreak/skills/doesntbreak ~/.claude/skills/doesntbreak
 
 Installed this way the command is simply `/doesntbreak`. Skill directories under `~/.claude/skills/` are not namespaced.
 
-Either way, Claude discovers the skill automatically via the `description` field in `SKILL.md`. No configuration needed.
+Claude Code and Codex discover the skill automatically via the `description` field in `SKILL.md`. No configuration is needed.
+
+## Updates
+
+Managed Claude Code and Codex plugin installs can check for a newer release at startup after you trust the plugin hooks. The check is best-effort, runs at most once every 24 hours after a successful check, and never downloads, installs, or modifies the plugin. Network errors and malformed responses stay silent.
+
+When a newer version exists, the terminal shows the installed and latest versions plus the manual commands.
+
+Claude Code:
+
+```bash
+claude plugin marketplace update doesntbreak
+claude plugin update doesntbreak@doesntbreak
+```
+
+Restart Claude Code or run `/reload-plugins` afterward.
+
+Codex 0.147:
+
+```bash
+codex plugin marketplace upgrade doesntbreak
+codex plugin remove doesntbreak@doesntbreak
+codex plugin add doesntbreak@doesntbreak
+```
+
+Start a new Codex session afterward. Codex does not currently expose an interactive hook prompt, so the notice is informational only.
+
+Plain skill copies cannot run plugin startup hooks or check for updates automatically. Re-copy the skill from a fresh clone, or pull the repository and copy `skills/doesntbreak` again. Set `DOESNTBREAK_UPDATE_CHECK=0` to disable managed-plugin checks.
 
 ## Usage
 

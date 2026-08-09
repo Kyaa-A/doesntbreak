@@ -10,5 +10,6 @@
   "homepage": "https://github.com/Kyaa-A/doesntbreak",
   "repository": "https://github.com/Kyaa-A/doesntbreak",
   "license": "MIT",
-  "keywords": ["responsive-css", "mobile-first", "frontend", "css", "tailwind", "ui"]
+  "keywords": ["responsive-css", "mobile-first", "frontend", "css", "tailwind", "ui"],
+  "hooks": "./hooks/hooks.json"
 }

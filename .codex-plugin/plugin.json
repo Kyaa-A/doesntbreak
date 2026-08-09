@@ -1,0 +1,15 @@
+{
+  "name": "doesntbreak",
+  "version": "0.2.0",
+  "description": "Build web UI that holds up on small screens by default: mobile-first, no horizontal scroll, fluid from 320px up.",
+  "author": {
+    "name": "Asnari Pacalna",
+    "url": "https://github.com/Kyaa-A"
+  },
+  "homepage": "https://github.com/Kyaa-A/doesntbreak",
+  "repository": "https://github.com/Kyaa-A/doesntbreak",
+  "license": "MIT",
+  "keywords": ["responsive-css", "mobile-first", "frontend", "css", "tailwind", "ui"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json"
+}

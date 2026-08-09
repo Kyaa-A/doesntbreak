@@ -6,7 +6,8 @@ Thanks for your interest in improving doesntbreak. This is a Claude Agent Skill:
 
 - `skills/doesntbreak/SKILL.md`: the rules Claude loads, plus the `description` that triggers the skill. Keep it tight; this is always in context.
 - `skills/doesntbreak/references/patterns.md`: the deep mechanics (annotated CSS, the Tailwind cheat sheet). Claude reads this on demand, so detail belongs here, not in `SKILL.md`.
-- `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`: package the skill as an installable plugin and a one-plugin marketplace. Touch these only when changing packaging metadata (name, version, description).
+- `.claude-plugin/`, `.codex-plugin/`, and `.agents/plugins/`: package the skill for Claude Code and Codex. Keep their versions aligned with `package.json`.
+- `hooks/` and `scripts/check-update.mjs`: warn managed-plugin users about releases. The checker must stay dependency-free, warning-only, quiet on failure, and free of secret-bearing diagnostics.
 - `README.md`: the human-facing overview. Keep it in sync when you change the rules.
 
 ## Principles
@@ -31,9 +32,9 @@ This skill has no build step. To try it:
 2. Ask Claude to build or fix a layout (e.g. "build a pricing page", "this breaks on mobile, fix it").
 3. Confirm the output applies the rules: no fixed widths, fluid containers, and no horizontal scroll at 320 / 375 / 768px.
 
-Use Node 20 or newer. Install dependencies with `npm install`, then run `npm test`. The test suite includes
-a real system-Chrome smoke test against both HTML fixtures. To validate the plugin
-and marketplace manifests, run `claude plugin validate .` from the repo root.
+Use Node 20 or newer. Install dependencies with `npm install`, then run `npm test`. The test suite includes updater integration tests and a real system-Chrome smoke test against both HTML fixtures. Run an individual suite with `node --test test/check-update.test.mjs` or `node --test test/responsive-check.test.mjs`.
+
+Validate the Claude plugin and marketplace manifests with `claude plugin validate .`. Also parse all JSON packaging files and confirm `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`, and `package.json` use the same version. Update checks must never change files under the plugin root or execute an update command.
 
 ## Scope
 
