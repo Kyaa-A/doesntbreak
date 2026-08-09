@@ -137,7 +137,7 @@ offending element, and saves a screenshot per width:
 ```
 
 `screenshot-check` also takes a live URL (`http://localhost:3000`) for checking a
-running app. Path B uses Node, `playwright-core`, and an installed system Chrome or
+running app. Path B requires Node 20+, `playwright-core`, and an installed system Chrome or
 Chromium. Run it directly with:
 
 ```bash
@@ -147,7 +147,8 @@ npm run check:responsive -- --target examples/fixed.html --expect pass
 
 Screenshots default to a new OS temporary directory. The runner checks page-level
 horizontal overflow; it does not prove that elements never overlap or that visual
-and touch behavior is correct.
+and touch behavior is correct. For pages with delayed client-side layout, pass
+`--settle-ms N` (an integer from 0 through 10000; default `100`).
 
 To apply the fixes instead of just reporting them, run `fix`. It edits the source
 for the high-confidence rules, flags the judgment calls (such as flex-wrap versus an

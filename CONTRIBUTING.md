@@ -31,7 +31,7 @@ This skill has no build step. To try it:
 2. Ask Claude to build or fix a layout (e.g. "build a pricing page", "this breaks on mobile, fix it").
 3. Confirm the output applies the rules: no fixed widths, fluid containers, and no horizontal scroll at 320 / 375 / 768px.
 
-Install dependencies with `npm install`, then run `npm test`. The test suite includes
+Use Node 20 or newer. Install dependencies with `npm install`, then run `npm test`. The test suite includes
 a real system-Chrome smoke test against both HTML fixtures. To validate the plugin
 and marketplace manifests, run `claude plugin validate .` from the repo root.
 

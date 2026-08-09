@@ -85,7 +85,8 @@ are not installed. Override discovery with `--executable-path /path/to/chrome` o
 `DOESNTBREAK_CHROME_PATH`. It emits one JSON object per viewport on stdout and a
 concise summary on stderr. Exit `0` means the observed outcome matched `--expect`
 (or no overflow without `--expect`), `1` means the page outcome did not match, and
-`2` means configuration or browser execution failed.
+`2` means configuration, HTTP navigation, or browser execution failed. Delayed
+client-side layouts can use `--settle-ms N` (0–10000, default 100).
 
 ## Output format
 

@@ -21,7 +21,7 @@ export function parseArgs(argv) {
   const values = {};
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
-    if (!['--target', '--widths', '--output-dir', '--expect', '--executable-path'].includes(argument)) {
+    if (!['--target', '--widths', '--output-dir', '--expect', '--executable-path', '--settle-ms'].includes(argument)) {
       throw new Error(`Unknown argument: ${argument}`);
     }
     const value = argv[index + 1];
@@ -52,6 +52,10 @@ export function parseArgs(argv) {
   if (values.expect && !['pass', 'fail'].includes(values.expect)) {
     throw new Error('--expect must be pass or fail');
   }
+  const settleMs = values['settle-ms'] === undefined ? 100 : Number(values['settle-ms']);
+  if (!Number.isInteger(settleMs) || settleMs < 0 || settleMs > 10_000) {
+    throw new Error('--settle-ms must be an integer between 0 and 10000');
+  }
 
   const target = isUrl ? values.target : resolve(values.target);
   if (!isUrl) {
@@ -68,6 +72,7 @@ export function parseArgs(argv) {
     outputDir: values['output-dir'] ? resolve(values['output-dir']) : mkdtempSync(resolve(tmpdir(), 'doesntbreak-')),
     expect: values.expect ?? null,
     executablePath: values['executable-path'] ?? process.env.DOESNTBREAK_CHROME_PATH ?? null,
+    settleMs,
   };
 }
 
@@ -79,7 +84,22 @@ export function measureOverflow(viewportWidth, documentWidth, elements) {
   const offender = candidates.sort((left, right) => right.amount - left.amount)[0];
   const elementOverflow = offender?.amount ?? 0;
   const overflow = Math.max(0, documentWidth - viewportWidth, elementOverflow);
-  return { overflow, offender: overflow > 1 && offender?.amount > 1 ? offender : null };
+  if (overflow <= 1) return { overflow, offender: null };
+  if (offender?.amount > 1) return { overflow, offender };
+  return {
+    overflow,
+    offender: {
+      selector: 'document',
+      tag: 'html',
+      kind: 'generated-or-unattributed',
+      left: 0,
+      right: documentWidth,
+      width: documentWidth,
+      viewportWidth,
+      documentWidth,
+      diagnostic: 'Inspect pseudo-elements, generated content, and scroll-width contributors.',
+    },
+  };
 }
 
 function findChrome(explicitPath) {
@@ -133,14 +153,21 @@ export async function run(options, { quiet = false } = {}) {
       const location = /^https?:\/\//i.test(options.target)
         ? options.target
         : pathToFileURL(options.target).href;
-      await page.goto(location, { waitUntil: 'domcontentloaded', timeout: 15_000 });
-      await page.evaluate(async () => {
+      const response = await page.goto(location, { waitUntil: 'domcontentloaded', timeout: 15_000 });
+      if (response && response.status() >= 400) {
+        await page.waitForTimeout(50);
+        throw new Error(
+          `HTTP ${response.status()} loading ${location}; `
+          + `pageErrors=${JSON.stringify(pageErrors)} consoleErrors=${JSON.stringify(consoleErrors)}`,
+        );
+      }
+      await page.evaluate(async (settleMs) => {
         await Promise.race([
           document.fonts?.ready ?? Promise.resolve(),
           new Promise((resolveReady) => setTimeout(resolveReady, 1_000)),
         ]);
-        await new Promise((resolveReady) => setTimeout(resolveReady, 100));
-      });
+        await new Promise((resolveReady) => setTimeout(resolveReady, settleMs));
+      }, options.settleMs);
 
       const measured = await page.evaluate(() => {
         function isHorizontallyContained(element) {
