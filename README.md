@@ -104,8 +104,8 @@ Claude triggers the skill whenever it writes or reviews layout code, even if you
 watch the audit fire and compare before/after.
 
 Audit the broken page: expect Critical findings (fixed 1200px width, `100vh`
-hero, unwrapped flex row, uncontained wide table, sub-44px tap target), plus the
-unconstrained image and sub-16px input:
+hero, uncontained wide table, an unbroken overflowing URL), plus Risk findings
+(unwrapped flex row, unconstrained image, sub-44px tap target, sub-16px input):
 
 ```
 /doesntbreak:audit examples/broken.html

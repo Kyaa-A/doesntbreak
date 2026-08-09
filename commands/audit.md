@@ -10,10 +10,13 @@ anything. Output a report only.
 
 ## Rules source
 
-Apply the `doesntbreak` rules as your rubric. Read `skills/doesntbreak/SKILL.md`
-for the rules and triggers, and read `skills/doesntbreak/references/patterns.md`
-when you need the underlying mechanics or the exact corrected snippet for a
-finding, rather than reasoning from memory.
+Apply the `doesntbreak` rules as your rubric. Read
+`${CLAUDE_PLUGIN_ROOT}/skills/doesntbreak/SKILL.md` for the rules and triggers,
+and read `${CLAUDE_PLUGIN_ROOT}/skills/doesntbreak/references/patterns.md` when
+you need the underlying mechanics or the exact corrected snippet for a finding,
+rather than reasoning from memory. (`${CLAUDE_PLUGIN_ROOT}` resolves to this
+plugin's install directory; the bundled skill files live there, not in the user's
+project.)
 
 ## Scope
 
@@ -57,7 +60,7 @@ Tag every finding:
 - **Critical**: guaranteed to break mobile: causes horizontal scroll, clips the
   hero, or makes a control unusable (rules 1, 7, 8, 9; sub-44px primary actions).
 - **Risk**: likely to break under real content or edge widths but not certain
-  (rules 2, 3, 4; borderline tap targets).
+  (rules 2, 3, 4, 6; borderline tap targets).
 - **Footgun**: Tailwind-specific class that invites the above (`w-[1200px]`,
   missing `min-w-0`, `w-screen`, `h-screen`/`min-h-screen` on heroes).
 

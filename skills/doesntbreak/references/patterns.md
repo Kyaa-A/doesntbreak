@@ -180,7 +180,7 @@ To find the culprit fast, outline everything and look for the box poking past th
 * { outline: 1px solid red; }
 ```
 
-Use `outline`, not `border`. Outline doesn't affect layout, so it won't shift anything while you debug. Note that `overflow-x: hidden` only hides the symptom; it leaves the oversized element in place and can clip legitimate content. Find and fix the actual element instead.
+Use `outline`, not `border`. Outline doesn't affect layout, so it won't shift anything while you debug. Note that `overflow-x: hidden` only hides the symptom; it leaves the oversized element in place and can clip legitimate content. Find and fix the actual element instead. It also has a side effect: setting `overflow` on one axis makes the other axis compute to `auto` rather than `visible`, which turns the element into a scroll container and breaks `position: sticky` on its descendants.
 
 ## 9. Wide content: tables, `<pre>`, and code blocks
 
@@ -196,8 +196,7 @@ Tables, `<pre>`, and code blocks have an intrinsic minimum width set by their co
 
 ```css
 .table-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch; /* momentum scrolling on iOS */
+  overflow-x: auto;   /* iOS gives this momentum scrolling by default */
 }
 ```
 
@@ -274,7 +273,7 @@ A complete responsive card section applying the rules together. Comments point t
 ```
 
 ```css
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }  /* padding and border count inside width, so the width caps below actually hold */
 
 img, video, svg {
   max-width: 100%;      /* rule 4: media never exceeds its container */
@@ -339,7 +338,7 @@ Each rule mapped to its utilities, and the footgun to avoid:
 | Rule | Use | Footgun to avoid |
 | --- | --- | --- |
 | 1. No fixed widths | `w-full max-w-5xl mx-auto`, or `max-w-[1200px] w-full` | `w-[1200px]` (fixed, overflows the phone) |
-| 2. Reflow | `flex flex-wrap`; `grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))]` | `flex` without `flex-wrap`; hardcoding `grid-cols-4` at every size |
+| 2. Reflow | `flex flex-wrap`; `grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))]` | `flex` without `flex-wrap`; hardcoding `grid-cols-4` at every size |
 | 3. min-height | `min-h-dvh`, `min-h-[12rem]` | `h-screen`, `h-[600px]` (clips content) |
 | 4. Constrain media | `max-w-full h-auto` (or Next.js `<Image>`) | unbounded `<img>` |
 | 5. Tap targets | `min-h-11 min-w-11 p-3` (`h-11` = 44px) | `p-1` icon buttons |

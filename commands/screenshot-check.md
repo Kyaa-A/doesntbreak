@@ -1,5 +1,5 @@
 ---
-description: Render a page in a real headless browser at four widths and prove whether it horizontally overflows. The measured counterpart to /doesntbreak:audit. Saves before/after screenshots.
+description: Render a page in a real headless browser at four widths and prove whether it horizontally overflows. The measured counterpart to /doesntbreak:audit. Saves a screenshot per width.
 argument-hint: [local .html file or http(s) URL to check, defaults to the project's examples]
 ---
 
@@ -68,7 +68,7 @@ the target, wait for load, then evaluate this in the page and record the result:
 Then take a full-page screenshot for that width. `overflow > 1` (a one-pixel
 tolerance for sub-pixel rounding) means the page scrolls sideways; `offender` names
 the element poking past the right edge, which is the §8 overflow hunt from
-`skills/doesntbreak/references/patterns.md` done automatically.
+`${CLAUDE_PLUGIN_ROOT}/skills/doesntbreak/references/patterns.md` done automatically.
 
 ### Path B: npx Playwright fallback
 
@@ -95,8 +95,8 @@ sideways at that width.
 
 Save the PNGs to a dedicated directory outside the repo (a temp or scratchpad path),
 not the working tree, so a check run never dirties the user's git status. Name them
-by width, for example `shot-320.png`. List the saved paths, one per width, so they
-can be opened for before/after comparison. Note: the Playwright MCP may also drop a
+by width, for example `shot-320.png`. List the saved paths, one per
+width. Run the check before and after a fix to capture two sets and compare them. Note: the Playwright MCP may also drop a
 `.playwright-mcp/` scratch folder in the working directory; do not commit it.
 
 ### Verdict

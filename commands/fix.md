@@ -11,10 +11,12 @@ reformat anything beyond the targeted fixes.
 
 ## Rules source
 
-Apply the `doesntbreak` rules as your rubric. Read `skills/doesntbreak/SKILL.md` for
-the rules, and read `skills/doesntbreak/references/patterns.md` for the exact
+Apply the `doesntbreak` rules as your rubric. Read
+`${CLAUDE_PLUGIN_ROOT}/skills/doesntbreak/SKILL.md` for the rules, and read
+`${CLAUDE_PLUGIN_ROOT}/skills/doesntbreak/references/patterns.md` for the exact
 corrected snippet for each fix. Use the canonical fix from `patterns.md`, not one
-reasoned from memory.
+reasoned from memory. (`${CLAUDE_PLUGIN_ROOT}` resolves to this plugin's install
+directory; the bundled skill files live there, not in the user's project.)
 
 ## Scope
 
@@ -43,16 +45,18 @@ Target: `$ARGUMENTS`
 
 ## Auto-fix (one canonical fix each)
 
-Apply these without asking:
+Apply these without asking. Each bullet is labeled with its rule number; rule 2
+(reflow) is a judgment call and lives in the Flag section below, which is why the
+numbers skip it.
 
-1. **Fixed width** on a container: `width: 1200px` becomes `width: min(100% - 2rem, 1200px); margin-inline: auto` (Tailwind `w-[1200px]` becomes `w-full max-w-[1200px]`).
-3. **Fixed height** on content: `height: Npx` / `height: 100vh` becomes `min-height: ...`.
-4. **Unconstrained media**, when a global stylesheet or `<style>` block exists: add `img, video, svg { max-width: 100%; height: auto; }` there.
-5. **Tap target** below 44px: add padding / `min-width: 44px; min-height: 44px`.
-6. **Input font** below 16px: set `font-size: 16px` on the input.
-7. **Text overflow**: add `min-width: 0` to the flex/grid child and `overflow-wrap: break-word` to the text node; grid `1fr` becomes `minmax(0, 1fr)`.
-8. **Viewport height**: `100vh` on a full-height section becomes `min-height: 100vh; min-height: 100dvh` (fallback first, then `dvh`). Tailwind `min-h-screen` becomes `min-h-dvh`.
-9. **Wide content** (table, `<pre>`, code block) with no scroll wrapper: wrap it in a container with `overflow-x: auto`.
+- **Rule 1, fixed width** on a container: `width: 1200px` becomes `width: min(100% - 2rem, 1200px); margin-inline: auto` (Tailwind `w-[1200px]` becomes `w-full max-w-[1200px]`).
+- **Rule 3, fixed height** on content: `height: Npx` becomes `min-height: Npx`. A viewport-unit height (`height: 100vh`) is rule 8, not this one: fix it there.
+- **Rule 4, unconstrained media**, when a global stylesheet or `<style>` block exists: add `img, video, svg { max-width: 100%; height: auto; }` there.
+- **Rule 5, tap target** below 44px: add padding / `min-width: 44px; min-height: 44px`.
+- **Rule 6, input font** below 16px: set `font-size: 16px` on the input.
+- **Rule 7, text overflow**: add `min-width: 0` to the flex/grid child and `overflow-wrap: break-word` to the text node; grid `1fr` becomes `minmax(0, 1fr)`.
+- **Rule 8, viewport height**: `height: 100vh` / `min-height: 100vh` on a full-height section becomes `min-height: 100vh; min-height: 100dvh` (fallback first, then `dvh`). Tailwind `h-screen` / `min-h-screen` becomes `min-h-dvh` (needs Tailwind v3.4+; on older versions use the arbitrary value `min-h-[100dvh]`).
+- **Rule 9, wide content** (table, `<pre>`, code block) with no scroll wrapper: wrap it in a container with `overflow-x: auto`.
 
 ## Flag, do not guess
 
