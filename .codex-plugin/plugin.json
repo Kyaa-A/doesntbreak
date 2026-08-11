@@ -1,6 +1,6 @@
 {
   "name": "doesntbreak",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Build web UI that holds up on small screens by default: mobile-first, no horizontal scroll, fluid from 320px up.",
   "author": {
     "name": "Asnari Pacalna",
