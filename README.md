@@ -117,7 +117,7 @@ Claude Code and Codex discover the skill automatically via the `description` fie
 
 ## Updates
 
-Managed Claude Code and Codex plugin installs can check for a newer release at startup. After installing or restarting, open `/hooks`, review the startup command, and trust it; use a fresh session where required by the host. This trust step is mandatory for the hook to run. The check is best-effort, runs at most once every 24 hours after a successful check, and never downloads, installs, or modifies the plugin. Network errors and malformed responses stay silent.
+Managed Claude Code and Codex plugin installs can check for a newer release at startup. Claude Code asks you to trust the plugin when it is installed. In Codex, open `/hooks` in a fresh session, review the startup command, and trust it. The check is best-effort, runs at most once every 24 hours after a successful check, and never downloads, installs, or modifies the plugin. Network errors and malformed responses stay silent.
 
 When a newer version exists, the terminal shows the installed and latest versions plus the manual commands.
 
