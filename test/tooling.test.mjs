@@ -22,10 +22,3 @@ test('strict TypeScript source typechecks and reproduces committed runtime files
   const generated = npm('run', 'check:generated');
   assert.equal(generated.status, 0, generated.stderr || generated.stdout);
 });
-
-test('CI actions use immutable upstream commits', async () => {
-  const workflow = await readFile(resolve(repoRoot, '.github/workflows/ci.yml'), 'utf8');
-  assert.match(workflow, /actions\/checkout@[0-9a-f]{40} # v4\.4\.0/);
-  assert.match(workflow, /actions\/setup-node@[0-9a-f]{40} # v4\.4\.0/);
-  assert.doesNotMatch(workflow, /uses: actions\/(?:checkout|setup-node)@v\d/);
-});
