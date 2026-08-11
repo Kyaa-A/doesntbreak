@@ -5,6 +5,52 @@ import { mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { Browser, BrowserContext, BrowserType, Page } from 'playwright-core';
+
+type Expectation = 'pass' | 'fail' | null;
+
+interface CliOptions {
+  target: string;
+  widths: number[];
+  outputDir: string;
+  expect: Expectation;
+  executablePath: string | null;
+  settleMs: number;
+}
+
+interface ElementBounds {
+  selector: string;
+  tag: string;
+  left: number;
+  right: number;
+  width: number;
+}
+
+interface OverflowOffender extends ElementBounds {
+  amount?: number;
+  kind?: 'generated-or-unattributed';
+  viewportWidth?: number;
+  documentWidth?: number;
+  diagnostic?: string;
+}
+
+interface CheckResult {
+  width: number;
+  status: 'PASS' | 'FAIL';
+  viewportWidth: number;
+  documentWidth: number;
+  overflow: number;
+  offender: OverflowOffender | null;
+  screenshot: string;
+  pageErrors: string[];
+  consoleErrors: string[];
+}
+
+interface RunResult {
+  exitCode: number;
+  results: CheckResult[];
+  outputDir: string;
+}
 
 const DEFAULT_WIDTHS = [320, 375, 768, 1440];
 const CHROME_PATHS = [
@@ -17,10 +63,11 @@ const CHROME_PATHS = [
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
 ];
 
-export function parseArgs(argv) {
-  const values = {};
+export function parseArgs(argv: string[]): CliOptions {
+  const values: Record<string, string> = {};
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
+    if (argument === undefined) throw new Error('Invalid empty argument');
     if (!['--target', '--widths', '--output-dir', '--expect', '--executable-path', '--settle-ms'].includes(argument)) {
       throw new Error(`Unknown argument: ${argument}`);
     }
@@ -70,13 +117,16 @@ export function parseArgs(argv) {
     target,
     widths,
     outputDir: values['output-dir'] ? resolve(values['output-dir']) : mkdtempSync(resolve(tmpdir(), 'doesntbreak-')),
-    expect: values.expect ?? null,
+    expect: values.expect as Expectation ?? null,
     executablePath: values['executable-path'] ?? process.env.DOESNTBREAK_CHROME_PATH ?? null,
     settleMs,
   };
 }
 
-export function measureOverflow(viewportWidth, documentWidth, elements) {
+export function measureOverflow(viewportWidth: number, documentWidth: number, elements: ElementBounds[]): {
+  overflow: number;
+  offender: OverflowOffender | null;
+} {
   const candidates = elements.map((element) => ({
     ...element,
     amount: Math.max(0, element.right - viewportWidth, -element.left),
@@ -85,7 +135,7 @@ export function measureOverflow(viewportWidth, documentWidth, elements) {
   const elementOverflow = offender?.amount ?? 0;
   const overflow = Math.max(0, documentWidth - viewportWidth, elementOverflow);
   if (overflow <= 1) return { overflow, offender: null };
-  if (offender?.amount > 1) return { overflow, offender };
+  if (offender && offender.amount > 1) return { overflow, offender };
   return {
     overflow,
     offender: {
@@ -102,7 +152,7 @@ export function measureOverflow(viewportWidth, documentWidth, elements) {
   };
 }
 
-function findChrome(explicitPath) {
+function findChrome(explicitPath: string | null): string {
   const candidates = explicitPath ? [resolve(explicitPath)] : CHROME_PATHS;
   for (const candidate of candidates) {
     try {
@@ -115,36 +165,36 @@ function findChrome(explicitPath) {
   );
 }
 
-async function loadChromium() {
+async function loadChromium(): Promise<BrowserType> {
   try {
     return (await import('playwright-core')).chromium;
-  } catch (error) {
-    if (error?.code === 'ERR_MODULE_NOT_FOUND') {
+  } catch (error: unknown) {
+    if (error instanceof Error && 'code' in error && error.code === 'ERR_MODULE_NOT_FOUND') {
       throw new Error('playwright-core is not installed. Run npm install in the doesntbreak plugin directory.');
     }
     throw error;
   }
 }
 
-export function outcomeExitCode(hasOverflow, expectation) {
+export function outcomeExitCode(hasOverflow: boolean, expectation: Expectation): number {
   if (expectation === 'fail') return hasOverflow ? 0 : 1;
   return hasOverflow ? 1 : 0;
 }
 
-export async function run(options, { quiet = false } = {}) {
+export async function run(options: CliOptions, { quiet = false }: { quiet?: boolean } = {}): Promise<RunResult> {
   await mkdir(options.outputDir, { recursive: true });
   const chromium = await loadChromium();
   const browser = await chromium.launch({
     executablePath: findChrome(options.executablePath),
     headless: true,
   });
-  const results = [];
+  const results: CheckResult[] = [];
 
   try {
     for (const width of options.widths) {
       const page = await browser.newPage({ viewport: { width, height: 800 } });
-      const pageErrors = [];
-      const consoleErrors = [];
+      const pageErrors: string[] = [];
+      const consoleErrors: string[] = [];
       page.on('pageerror', (error) => pageErrors.push(error.message));
       page.on('console', (message) => {
         if (message.type() === 'error') consoleErrors.push(message.text());
@@ -161,7 +211,7 @@ export async function run(options, { quiet = false } = {}) {
           + `pageErrors=${JSON.stringify(pageErrors)} consoleErrors=${JSON.stringify(consoleErrors)}`,
         );
       }
-      await page.evaluate(async (settleMs) => {
+      await page.evaluate(async (settleMs: number) => {
         await Promise.race([
           document.fonts?.ready ?? Promise.resolve(),
           new Promise((resolveReady) => setTimeout(resolveReady, 1_000)),
@@ -170,14 +220,14 @@ export async function run(options, { quiet = false } = {}) {
       }, options.settleMs);
 
       const measured = await page.evaluate(() => {
-        function isHorizontallyContained(element) {
+        function isHorizontallyContained(element: Element): boolean {
           for (let parent = element.parentElement; parent; parent = parent.parentElement) {
             const overflowX = getComputedStyle(parent).overflowX;
             if (['auto', 'scroll', 'hidden', 'clip'].includes(overflowX)) return true;
           }
           return false;
         }
-        function selectorFor(element) {
+        function selectorFor(element: Element): string {
           if (element.id) return `${element.tagName.toLowerCase()}#${CSS.escape(element.id)}`;
           const classes = [...element.classList].slice(0, 3).map((name) => `.${CSS.escape(name)}`).join('');
           return `${element.tagName.toLowerCase()}${classes}`;
@@ -210,7 +260,7 @@ export async function run(options, { quiet = false } = {}) {
       await page.screenshot({ path: screenshot, fullPage: true });
       await page.close();
 
-      const result = {
+      const result: CheckResult = {
         width,
         status: overflow.overflow > 1 ? 'FAIL' : 'PASS',
         viewportWidth: measured.viewportWidth,
@@ -245,8 +295,8 @@ if (invokedPath === fileURLToPath(import.meta.url)) {
   try {
     const result = await run(parseArgs(process.argv.slice(2)));
     process.exitCode = result.exitCode;
-  } catch (error) {
-    process.stderr.write(`ERROR: ${error.message}\n`);
+  } catch (error: unknown) {
+    process.stderr.write(`ERROR: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 2;
   }
 }

@@ -60,12 +60,18 @@ doesntbreak/
 │   ├── fixed.html        # same content, each rule corrected
 │   └── banner.svg        # deterministic offline fixture media
 ├── scripts/
-│   ├── check-update.mjs      # dependency-free managed-plugin update check
-│   └── responsive-check.mjs  # system-Chrome horizontal overflow runner
+│   ├── check-update.js       # committed update-check runtime
+│   └── responsive-check.js   # committed system-Chrome runner
+├── src/
+│   ├── check-update.ts       # strict TypeScript updater source
+│   └── responsive-check.ts   # strict TypeScript browser-check source
 ├── test/
 │   ├── check-update.test.mjs
-│   └── responsive-check.test.mjs  # unit + real-browser smoke tests
-├── package.json          # runner dependency and test commands
+│   ├── responsive-check.test.mjs  # unit + real-browser smoke tests
+│   └── tooling.test.mjs           # typecheck + generated-runtime parity
+├── tooling/              # repository-only validation scripts
+├── tsconfig.json         # strict build into scripts/
+├── package.json          # build, validation, and test commands
 ├── README.md             # this file
 ├── LICENSE               # MIT
 ├── CODE_OF_CONDUCT.md
@@ -75,6 +81,12 @@ doesntbreak/
 ```
 
 `skills/doesntbreak/SKILL.md` carries the rules and triggers. `skills/doesntbreak/references/patterns.md` holds the deeper mechanics (the flexbox `min-width: 0` trap, `clamp()` typography, auto-fit grids, container queries, mobile viewport-height units (`dvh`/`svh`/`lvh`), safe-area insets, contained-scroll patterns for wide content (tables, `<pre>`, code), a Tailwind cheat sheet, and a fully annotated example), which Claude reads when it needs the details.
+
+The skill remains Markdown-first. Its two executable helpers are authored in strict
+TypeScript under `src/` and compiled to committed ESM JavaScript under `scripts/`.
+Plugin users run that JavaScript directly, so installation requires no TypeScript
+runtime. `playwright-core` remains the only runtime library used by the browser check;
+the startup update check uses only Node.js APIs.
 
 ## Install
 

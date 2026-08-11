@@ -16,8 +16,8 @@ Expect an initial response within a few days. Please allow a reasonable window t
 
 - Content in `SKILL.md` or `references/patterns.md` that could induce an agent to produce insecure code (for example, a CSS/HTML snippet carrying an injection or data-exfiltration vector).
 - Misleading or hidden instructions that could cause unsafe behavior in a tool-using agent.
-- Command injection, unsafe path handling, unintended file access, or browser isolation failures in `scripts/responsive-check.mjs` and its launch commands.
-- Update-checker network, manifest-validation, cache, hook-command, and terminal-output vulnerabilities in `scripts/check-update.mjs` and `hooks/`.
+- Command injection, unsafe path handling, unintended file access, or browser isolation failures in `src/responsive-check.ts`, its generated `scripts/responsive-check.js`, and its launch commands.
+- Update-checker network, manifest-validation, cache, hook-command, and terminal-output vulnerabilities in `src/check-update.ts`, its generated `scripts/check-update.js`, and `hooks/`.
 
 ## Out of scope
 

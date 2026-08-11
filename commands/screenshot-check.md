@@ -74,7 +74,7 @@ the element poking past the right edge, which is the §8 overflow hunt from
 Run the repository's single evaluator rather than duplicating its measurement logic:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/responsive-check.mjs" \
+node "${CLAUDE_PLUGIN_ROOT}/scripts/responsive-check.js" \
   --target "$TARGET" \
   --output-dir "$OUTPUT_DIR"
 ```

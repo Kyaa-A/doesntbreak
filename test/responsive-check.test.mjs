@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
 import { spawn } from 'node:child_process';
 import test from 'node:test';
-import { outcomeExitCode, parseArgs, measureOverflow, run } from '../scripts/responsive-check.mjs';
+import { outcomeExitCode, parseArgs, measureOverflow, run } from '../scripts/responsive-check.js';
 
 test('parseArgs applies safe defaults', () => {
   const options = parseArgs(['--target', 'examples/fixed.html']);
@@ -87,7 +87,7 @@ test('real Chrome attributes pseudo-element overflow', { timeout: 15_000 }, asyn
 
 function executeCli(args) {
   return new Promise((resolveExecution) => {
-    const child = spawn(process.execPath, ['scripts/responsive-check.mjs', ...args], { cwd: process.cwd() });
+    const child = spawn(process.execPath, ['scripts/responsive-check.js', ...args], { cwd: process.cwd() });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => { stdout += chunk; });

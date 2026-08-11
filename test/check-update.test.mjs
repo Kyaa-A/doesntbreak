@@ -7,7 +7,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import test from 'node:test';
 
 const repoRoot = resolve(import.meta.dirname, '..');
-const checker = join(repoRoot, 'scripts/check-update.mjs');
+const checker = join(repoRoot, 'scripts/check-update.js');
 
 async function fixture(platform = 'claude', version = '0.2.0') {
   const root = await mkdtemp(join(tmpdir(), 'doesntbreak-plugin-'));
@@ -280,7 +280,7 @@ test('hook and marketplace manifests parse and versions match', async () => {
     code: 0,
     stdout: [
       'node',
-      `${linuxRoot}/scripts/check-update.mjs`,
+      `${linuxRoot}/scripts/check-update.js`,
       '--platform',
       'codex',
       '--root',
@@ -295,7 +295,7 @@ test('hook and marketplace manifests parse and versions match', async () => {
 
   assert.equal(
     codexHook.commandWindows,
-    'node "$env:PLUGIN_ROOT\\scripts\\check-update.mjs" --platform codex --root "$env:PLUGIN_ROOT" --data "$env:PLUGIN_DATA"',
+    'node "$env:PLUGIN_ROOT\\scripts\\check-update.js" --platform codex --root "$env:PLUGIN_ROOT" --data "$env:PLUGIN_DATA"',
   );
   assert.doesNotMatch(codexHook.commandWindows, /%PLUGIN_(?:ROOT|DATA)%/);
 
