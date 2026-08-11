@@ -45,11 +45,14 @@ function testNumber(name, fallback, maximum = Number.MAX_SAFE_INTEGER) {
 
 function parseVersion(value) {
   const match = typeof value === 'string' ? SEMVER.exec(value) : null;
-  return match ? match.slice(1).map(Number) : null;
+  return match ? match.slice(1) : null;
 }
 
 function isNewer(current, latest) {
   for (let index = 0; index < 3; index += 1) {
+    if (latest[index].length !== current[index].length) {
+      return latest[index].length > current[index].length;
+    }
     if (latest[index] !== current[index]) return latest[index] > current[index];
   }
   return false;

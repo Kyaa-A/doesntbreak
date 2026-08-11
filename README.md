@@ -100,7 +100,7 @@ codex plugin marketplace add Kyaa-A/doesntbreak
 codex plugin add doesntbreak@doesntbreak
 ```
 
-Codex plugins include the skill and the startup update check. Start a new Codex session after installation.
+Codex plugins include the skill and the startup update check. After installation, open `/hooks` in a fresh Codex session, review the command, and trust it before expecting update notices. Codex does not provide the updater with an interactive yes/no prompt.
 
 ### As a plain skill (for a bare `/doesntbreak`)
 
@@ -117,7 +117,7 @@ Claude Code and Codex discover the skill automatically via the `description` fie
 
 ## Updates
 
-Managed Claude Code and Codex plugin installs can check for a newer release at startup after you trust the plugin hooks. The check is best-effort, runs at most once every 24 hours after a successful check, and never downloads, installs, or modifies the plugin. Network errors and malformed responses stay silent.
+Managed Claude Code and Codex plugin installs can check for a newer release at startup. After installing or restarting, open `/hooks`, review the startup command, and trust it; use a fresh session where required by the host. This trust step is mandatory for the hook to run. The check is best-effort, runs at most once every 24 hours after a successful check, and never downloads, installs, or modifies the plugin. Network errors and malformed responses stay silent.
 
 When a newer version exists, the terminal shows the installed and latest versions plus the manual commands.
 
@@ -138,7 +138,7 @@ codex plugin remove doesntbreak@doesntbreak
 codex plugin add doesntbreak@doesntbreak
 ```
 
-Start a new Codex session afterward. Codex does not currently expose an interactive hook prompt, so the notice is informational only.
+Start a new Codex session afterward and review/trust the command in `/hooks`. Codex does not show an interactive updater yes/no prompt; update notices are informational and updates remain manual.
 
 Plain skill copies cannot run plugin startup hooks or check for updates automatically. Re-copy the skill from a fresh clone, or pull the repository and copy `skills/doesntbreak` again. Set `DOESNTBREAK_UPDATE_CHECK=0` to disable managed-plugin checks.
 

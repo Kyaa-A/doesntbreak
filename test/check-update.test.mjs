@@ -94,6 +94,26 @@ test('equal and older versions are silent', async () => {
   }
 });
 
+test('semver comparison preserves arbitrary-length numeric components', async () => {
+  const cases = [
+    ['9007199254740992.0.0', '9007199254740993.0.0', true],
+    ['9007199254740993.0.0', '9007199254740992.999999999999999999999.999999999999999999999', false],
+    ['9007199254740993.12345678901234567890.7', '9007199254740993.12345678901234567890.7', false],
+  ];
+  for (const [installed, latest, warns] of cases) {
+    const { root, data } = await fixture('claude', installed);
+    const remote = await serve((_req, res) => res.end(JSON.stringify({ name: 'doesntbreak', version: latest })));
+    try {
+      const result = await run({ root, data, url: remote.url });
+      assert.equal(result.code, 0);
+      assert.equal(result.stderr, '');
+      assert.equal(result.stdout.length > 0, warns);
+    } finally {
+      await remote.close();
+    }
+  }
+});
+
 test('successful no-update result is cached and avoids a second request', async () => {
   const { root, data } = await fixture();
   let requests = 0;
@@ -213,6 +233,58 @@ test('hook and marketplace manifests parse and versions match', async () => {
   assert.match(documents['hooks/hooks.json'].hooks.SessionStart[0].hooks[0].command, /\$\{CLAUDE_PLUGIN_DATA\}/);
   assert.equal(documents['hooks/codex-hooks.json'].hooks.SessionStart[0].matcher, 'startup');
   assert.equal(documents['hooks/codex-hooks.json'].hooks.SessionStart[0].hooks[0].type, 'command');
-  assert.match(documents['hooks/codex-hooks.json'].hooks.SessionStart[0].hooks[0].command, /\$PLUGIN_ROOT/);
-  assert.match(documents['hooks/codex-hooks.json'].hooks.SessionStart[0].hooks[0].command, /\$PLUGIN_DATA/);
+  const codexHook = documents['hooks/codex-hooks.json'].hooks.SessionStart[0].hooks[0];
+  assert.equal(codexHook.timeout, 5);
+  assert.match(codexHook.command, /\$PLUGIN_ROOT/);
+  assert.match(codexHook.command, /\$PLUGIN_DATA/);
+  assert.equal(typeof codexHook.commandWindows, 'string');
+
+  const linuxRoot = '/tmp/Plugin Root/doesntbreak';
+  const linuxData = '/tmp/Plugin Data/doesntbreak';
+  const shell = await new Promise((resolve, reject) => {
+    const child = spawn('sh', ['-c', `set -- ${codexHook.command}; printf '%s\\n' \"$@\"`], {
+      env: { ...process.env, PLUGIN_ROOT: linuxRoot, PLUGIN_DATA: linuxData },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => { stdout += chunk; });
+    child.stderr.setEncoding('utf8').on('data', (chunk) => { stderr += chunk; });
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ code, stdout, stderr }));
+  });
+  assert.deepEqual(shell, {
+    code: 0,
+    stdout: [
+      'node',
+      `${linuxRoot}/scripts/check-update.mjs`,
+      '--platform',
+      'codex',
+      '--root',
+      linuxRoot,
+      '--data',
+      linuxData,
+      '',
+    ].join('\n'),
+    stderr: '',
+  });
+  assert.doesNotMatch(shell.stdout, /\$(?:\{|)PLUGIN_(?:ROOT|DATA)/);
+
+  const windowsRoot = String.raw`C:\Users\Example User\.codex\plugins\doesntbreak`;
+  const windowsData = String.raw`C:\Users\Example User\.codex\plugin data\doesntbreak`;
+  const expanded = codexHook.commandWindows
+    .replaceAll('%PLUGIN_ROOT%', windowsRoot)
+    .replaceAll('%PLUGIN_DATA%', windowsData);
+  assert.doesNotMatch(expanded, /%PLUGIN_(?:ROOT|DATA)%/);
+  const tokens = [...expanded.matchAll(/"([^"]*)"|(\S+)/g)].map((match) => match[1] ?? match[2]);
+  assert.deepEqual(tokens, [
+    'node',
+    `${windowsRoot}\\scripts\\check-update.mjs`,
+    '--platform',
+    'codex',
+    '--root',
+    windowsRoot,
+    '--data',
+    windowsData,
+  ]);
 });

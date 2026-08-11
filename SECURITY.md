@@ -1,6 +1,6 @@
 # Security Policy
 
-doesntbreak is a documentation-only Claude Agent Skill: it ships Markdown files (`SKILL.md`, `references/patterns.md`) with no executable code, no build step, and no runtime. The practical security surface is small. But skill content becomes instructions an AI agent will follow, so a few things are worth taking seriously.
+doesntbreak is an agent skill and plugin. In addition to instructions, it ships a local browser-based responsive checker and a startup update checker. The browser checker executes against user-selected local pages. The update checker makes a best-effort HTTPS request to this repository's raw GitHub manifest, writes a version/timestamp cache only in the host-provided plugin data directory, and prints manual update commands. It does not download releases, install updates, or modify the plugin directory.
 
 ## Reporting a vulnerability
 
@@ -16,6 +16,8 @@ Expect an initial response within a few days. Please allow a reasonable window t
 
 - Content in `SKILL.md` or `references/patterns.md` that could induce an agent to produce insecure code (for example, a CSS/HTML snippet carrying an injection or data-exfiltration vector).
 - Misleading or hidden instructions that could cause unsafe behavior in a tool-using agent.
+- Command injection, unsafe path handling, unintended file access, or browser isolation failures in `scripts/responsive-check.mjs` and its launch commands.
+- Update-checker network, manifest-validation, cache, hook-command, and terminal-output vulnerabilities in `scripts/check-update.mjs` and `hooks/`.
 
 ## Out of scope
 
