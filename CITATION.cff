@@ -6,9 +6,9 @@ type: software
 authors:
   - family-names: Pacalna
     given-names: Asnari
-    alias: Kyaa-A
-repository-code: "https://github.com/Kyaa-A/doesntbreak"
-url: "https://github.com/Kyaa-A/doesntbreak"
+    alias: codewithasnari
+repository-code: "https://github.com/codewithasnari/doesntbreak"
+url: "https://github.com/codewithasnari/doesntbreak"
 license: MIT
 keywords:
   - claude

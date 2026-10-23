@@ -97,7 +97,7 @@ Two ways to install, depending on whether you want a managed plugin or a plain s
 In Claude Code, add the marketplace and install the plugin:
 
 ```
-/plugin marketplace add Kyaa-A/doesntbreak
+/plugin marketplace add codewithasnari/doesntbreak
 /plugin install doesntbreak@doesntbreak
 ```
 
@@ -108,7 +108,7 @@ Plugin skills are namespaced by the plugin name, so the command is `/doesntbreak
 Add the Git-backed marketplace and install the plugin:
 
 ```bash
-codex plugin marketplace add Kyaa-A/doesntbreak
+codex plugin marketplace add codewithasnari/doesntbreak
 codex plugin add doesntbreak@doesntbreak
 ```
 
@@ -119,7 +119,7 @@ Codex plugins include the skill and the startup update check. After installation
 Copy the skill folder into your personal skills directory:
 
 ```bash
-git clone https://github.com/Kyaa-A/doesntbreak.git
+git clone https://github.com/codewithasnari/doesntbreak.git
 cp -r doesntbreak/skills/doesntbreak ~/.claude/skills/doesntbreak
 ```
 
@@ -223,4 +223,4 @@ proves.
 
 ## License
 
-MIT. Copyright (c) 2026 Asnari (Kyaa-A). See [LICENSE](LICENSE).
+MIT. Copyright (c) 2026 Asnari (codewithasnari). See [LICENSE](LICENSE).

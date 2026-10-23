@@ -5,14 +5,14 @@ import { join } from 'node:path';
 const CONFIG = {
     claude: {
         manifest: '.claude-plugin/plugin.json',
-        remote: 'https://raw.githubusercontent.com/Kyaa-A/doesntbreak/main/.claude-plugin/plugin.json',
+        remote: 'https://raw.githubusercontent.com/codewithasnari/doesntbreak/main/.claude-plugin/plugin.json',
         message(installed, latest) {
             return `doesntbreak ${installed} -> ${latest} update available\nRun:\n  claude plugin marketplace update doesntbreak\n  claude plugin update doesntbreak@doesntbreak\nThen restart Claude Code or run /reload-plugins.`;
         },
     },
     codex: {
         manifest: '.codex-plugin/plugin.json',
-        remote: 'https://raw.githubusercontent.com/Kyaa-A/doesntbreak/main/.codex-plugin/plugin.json',
+        remote: 'https://raw.githubusercontent.com/codewithasnari/doesntbreak/main/.codex-plugin/plugin.json',
         message(installed, latest) {
             return `doesntbreak ${installed} -> ${latest} update available\nRun:\n  codex plugin marketplace upgrade doesntbreak\n  codex plugin remove doesntbreak@doesntbreak\n  codex plugin add doesntbreak@doesntbreak\nThen start a new Codex session.`;
         },

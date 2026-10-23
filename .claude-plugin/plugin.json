@@ -5,10 +5,10 @@
   "version": "0.2.5",
   "author": {
     "name": "Asnari Pacalna",
-    "url": "https://github.com/Kyaa-A"
+    "url": "https://github.com/codewithasnari"
   },
-  "homepage": "https://github.com/Kyaa-A/doesntbreak",
-  "repository": "https://github.com/Kyaa-A/doesntbreak",
+  "homepage": "https://github.com/codewithasnari/doesntbreak",
+  "repository": "https://github.com/codewithasnari/doesntbreak",
   "license": "MIT",
   "keywords": ["responsive-css", "mobile-first", "frontend", "css", "tailwind", "ui"]
 }
